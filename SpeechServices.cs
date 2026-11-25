@@ -37,7 +37,7 @@ public static class VoiceStudio
         {
             var info=new ProcessStartInfo(Espeak() ?? throw new FileNotFoundException("eSpeak NG bulunamadı.")){
                 UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,StandardInputEncoding=new System.Text.UTF8Encoding(false)};
-            foreach(var arg in new[]{"-v",language,"-b","1","-w",wav,"--stdin"})info.ArgumentList.Add(arg);
+            foreach(var arg in new[]{"--path="+Path.GetDirectoryName(info.FileName),"-v",language,"-s","145","-b","1","-w",wav,"--stdin"})info.ArgumentList.Add(arg);
             using var process=Process.Start(info) ?? throw new IOException("Ses motoru başlatılamadı.");
             using var registration=ct.Register(()=>{try {if(!process.HasExited)process.Kill();}catch(InvalidOperationException){}});
             await process.StandardInput.WriteAsync(text);
@@ -62,13 +62,10 @@ public static class VoiceStudio
         try
         {
             await Synthesize(text,lang,voice,path,ct);
-            using var source=new WaveFileReader(path);
-            using var player=new WaveOutEvent();
-            var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            player.PlaybackStopped+=(_,e)=>{if(e.Exception!=null)done.TrySetException(e.Exception);else done.TrySetResult();};
-            player.Init(source);player.Play();
-            using var reg=ct.Register(player.Stop);
-            await done.Task;
+            using var player=new System.Media.SoundPlayer(path);
+            player.Load();
+            using var registration=ct.Register(player.Stop);
+            await Task.Run(()=>{ct.ThrowIfCancellationRequested();player.PlaySync();},ct);
         }
         finally {if(File.Exists(path))File.Delete(path);}
     }
