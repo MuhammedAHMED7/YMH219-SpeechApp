@@ -47,7 +47,7 @@ foreach ($name in 'vosk-model-small-tr-0.3', 'vosk-model-small-en-us-0.15') {
 3. **Mikrofonu başlat** ile dinlemeyi açın. Alt çubukta mikrofonun dinlediği görünür. Kısa aralar vererek konuşun. Tamamlanan sözcükler alana eklenir. **Durdur** kalan sonucu işler.
 4. **WAV çözümle** ile bir WAV dosyasını aynı seçili dilde çözümleyebilirsiniz. Yeni sonuç önceki metnin sonuna eklenir.
 
-Mikrofon menüsünden Windows varsayılan girişini veya listelenen bir aygıtı seçin. Giriş seviyesi dinleme sırasında sinyali gösterir. Varsayılan mikrofon Windows’ta sessizdeyse uygulama bunu bildirir. **Windows mikrofon sessizini aç** düğmesi varsayılan girişin sistem genelindeki sessiz durumunu değiştirir. Düşük girişte seçili aygıtı, donanım sessiz düğmesini ve Windows giriş düzeyini kontrol edin.
+Mikrofon menüsünden Windows varsayılan girişini veya listelenen bir aygıtı seçin. Giriş seviyesi dinleme sırasında sinyali gösterir. Varsayılan mikrofon Windows’ta sessizdeyse uygulama bunu bildirir. **Sessizi aç** düğmesi varsayılan girişin sistem genelindeki sessiz durumunu değiştirir. Düşük girişte seçili aygıtı, donanım sessiz düğmesini ve Windows giriş düzeyini kontrol edin.
 
 ## Sınıflar ve sorumluluklar
 

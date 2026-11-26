@@ -26,7 +26,12 @@ public sealed class MainForm : Form
         stop=StudioUi.Button("Durdur",(_,_)=>active?.Cancel());stop.Enabled=false;
         clear=StudioUi.Button("Temizle",(_,_)=>editor.Clear());
         var capture = StudioUi.Bar();
-        unmute = StudioUi.Button("Windows mikrofon sessizini aç", (_, _) =>
+        capture.AutoScroll = false;
+        capture.AutoSize = true;
+        capture.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        capture.MinimumSize = new Size(0, 55);
+        inputs.DropDownWidth = 340;
+        unmute = StudioUi.Button("Sessizi aç", (_, _) =>
         {
             try { Dictation.UnmuteDefaultInput(); ShowInputState(); }
             catch (Exception ex) { status.Text = "Sessiz durumu değiştirilemedi  ·  " + ex.Message; }

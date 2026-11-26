@@ -99,7 +99,7 @@ public static class Dictation
 
     public static List<MicrophoneChoice> Inputs()
     {
-        var devices = new List<MicrophoneChoice> { new(-1, "Windows varsayılan girişi") };
+        var devices = new List<MicrophoneChoice> { new(-1, "Varsayılan mikrofon") };
         for (int i = 0; i < WaveInEvent.DeviceCount; i++)
             devices.Add(new(i, WaveInEvent.GetCapabilities(i).ProductName));
         return devices;
