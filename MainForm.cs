@@ -6,6 +6,8 @@ public sealed class MainForm : Form
         voices=new(){DropDownStyle=ComboBoxStyle.DropDownList,Width=235};
     readonly RichTextBox editor=new(){Dock=DockStyle.Fill, BorderStyle=BorderStyle.None,Font=new Font("Segoe UI",15)};
     readonly ComboBox inputs = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 245, AccessibleName = "Mikrofon girişi" };
+    readonly ProgressBar level = new() { Width = 100, Height = 20, Margin = new Padding(5,7,4,0), AccessibleName = "Giriş seviyesi" };
+    readonly Label levelText = StudioUi.Tag("Beklemede");
     readonly Label status=StudioUi.Status();
     readonly Button read,mic,wav,stop,clear;
     CancellationTokenSource? active;
@@ -23,7 +25,7 @@ public sealed class MainForm : Form
         stop=StudioUi.Button("Durdur",(_,_)=>active?.Cancel());stop.Enabled=false;
         clear=StudioUi.Button("Temizle",(_,_)=>editor.Clear());
         var capture = StudioUi.Bar();
-        capture.Controls.AddRange([StudioUi.Tag("Mikrofon"), inputs]);
+        capture.Controls.AddRange([StudioUi.Tag("Mikrofon"), inputs, StudioUi.Tag("Giriş seviyesi"), level, levelText]);
         inputs.DropDown += (_, _) => RefreshInputs();
         RefreshInputs();
         var actions=StudioUi.Bar();actions.Controls.AddRange([read,mic,wav,stop,clear]);
@@ -86,11 +88,30 @@ public sealed class MainForm : Form
             status.Text = "Bir mikrofon bağlayıp giriş listesini açın.";
             return;
         }
-        var lang=Lang;var progress=new Progress<string>(AddWords);
+        int peak = 0;
+        var lang = Lang;
+        var progress = new Progress<string>(AddWords);
+        var levels = new Progress<int>(value =>
+        {
+            peak = Math.Max(peak, value);
+            level.Value = value;
+            levelText.Text = value > 5 ? "Sinyal var" : "Sessiz";
+        });
+        int initialLength = editor.TextLength;
+        level.Value = 0;
+        levelText.Text = "Hazırlanıyor";
         await Run("Mikrofon ve dil modeli hazırlanıyor…",async ct=>{
-            await Task.Run(()=>Dictation.FromMicrophone(lang,progress,()=>BeginInvoke(()=>status.Text="●  Mikrofon dinleniyor"),ct,selected.Number));
+            await Task.Run(()=>Dictation.FromMicrophone(lang,progress,()=>BeginInvoke(()=>status.Text="●  Mikrofon dinleniyor"),ct,selected.Number,levels));
             return "Mikrofon kapatıldı.";
         });
+        level.Value = 0;
+        levelText.Text = "Beklemede";
+        if (status.Text == "Durduruldu.")
+        {
+            status.Text = editor.TextLength > initialLength ? "Dikte metne eklendi."
+                : peak <= 5 ? "Giriş çok düşük. Mikrofon seçimini, sessiz düğmesini ve Windows giriş düzeyini kontrol edin."
+                : "Ses alındı, sözcük çözülemedi. Dili kontrol edip kısa bir cümleyle tekrar deneyin.";
+        }
     }
     async Task OpenWave()
     {

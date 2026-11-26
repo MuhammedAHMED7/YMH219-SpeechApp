@@ -115,7 +115,21 @@ public static class Dictation
         parts.Add(Result(recognizer.FinalResult()));
         return string.Join(" ",parts.Where(s=>s.Length>0));
     }
-    public static async Task FromMicrophone(string language,IProgress<string> words,Action ready,CancellationToken ct, int deviceNumber = -1)
+    // Maps -60..0 dBFS to the display range. Samples are signed little-endian PCM16.
+    public static int InputLevel(ReadOnlySpan<byte> pcm)
+    {
+        int peak = 0;
+        for (int i = 0; i + 1 < pcm.Length; i += 2)
+        {
+            int sample = System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(pcm.Slice(i, 2));
+            peak = Math.Max(peak, Math.Abs(sample));
+        }
+        if (peak == 0) return 0;
+        double decibels = 20 * Math.Log10(peak / 32768d);
+        return (int)Math.Clamp(Math.Round((decibels + 60) / 60 * 100), 0, 100);
+    }
+
+    public static async Task FromMicrophone(string language,IProgress<string> words,Action ready,CancellationToken ct, int deviceNumber = -1, IProgress<int>? levels = null)
     {
         if(WaveInEvent.DeviceCount==0)throw new InvalidOperationException("Mikrofon bulunamadı. Windows ses girişini ve mikrofon iznini kontrol edin.");
         using var model=OpenModel(language);
@@ -127,7 +141,10 @@ public static class Dictation
         ct.ThrowIfCancellationRequested();mic.StartRecording();
         using var reg=ct.Register(mic.StopRecording);ready();
         await foreach(var chunk in queue.Reader.ReadAllAsync())
+        {
+            levels?.Report(InputLevel(chunk));
             if(recognizer.AcceptWaveform(chunk,chunk.Length))words.Report(Result(recognizer.Result()));
+        }
         words.Report(Result(recognizer.FinalResult()));
     }
 }
