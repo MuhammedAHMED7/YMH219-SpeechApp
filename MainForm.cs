@@ -5,6 +5,7 @@ public sealed class MainForm : Form
     readonly ComboBox languages=new(){DropDownStyle=ComboBoxStyle.DropDownList,Width=110},
         voices=new(){DropDownStyle=ComboBoxStyle.DropDownList,Width=235};
     readonly RichTextBox editor=new(){Dock=DockStyle.Fill, BorderStyle=BorderStyle.None,Font=new Font("Segoe UI",15)};
+    readonly ComboBox inputs = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 245, AccessibleName = "Mikrofon girişi" };
     readonly Label status=StudioUi.Status();
     readonly Button read,mic,wav,stop,clear;
     CancellationTokenSource? active;
@@ -21,13 +22,30 @@ public sealed class MainForm : Form
         wav=StudioUi.Button("WAV çözümle",async (_,_)=>await OpenWave());
         stop=StudioUi.Button("Durdur",(_,_)=>active?.Cancel());stop.Enabled=false;
         clear=StudioUi.Button("Temizle",(_,_)=>editor.Clear());
+        var capture = StudioUi.Bar();
+        capture.Controls.AddRange([StudioUi.Tag("Mikrofon"), inputs]);
+        inputs.DropDown += (_, _) => RefreshInputs();
+        RefreshInputs();
         var actions=StudioUi.Bar();actions.Controls.AddRange([read,mic,wav,stop,clear]);
         var pad=new Panel{Dock=DockStyle.Fill,Padding=new Padding(22),BackColor=Color.White};
         var caption=new Label{Text="METİN   /   DİKTE SONUCU",Dock=DockStyle.Top,Height=32,ForeColor=StudioUi.Accent};
         pad.Controls.Add(editor);pad.Controls.Add(caption);
-        Controls.AddRange([pad,actions,choices,StudioUi.Header("Fırat Speech"),status]);
+        Controls.AddRange([pad,actions,capture,choices,StudioUi.Header("Fırat Speech"),status]);
         languages.SelectedIndexChanged+=(_,_)=>LoadVoices();languages.SelectedIndex=0;
         FormClosing+=(_,e)=>{if(active!=null){e.Cancel=true;closing=true;active.Cancel();}};
+    }
+    void RefreshInputs()
+    {
+        var previous = inputs.SelectedItem as MicrophoneChoice;
+        inputs.BeginUpdate();
+        try
+        {
+            inputs.Items.Clear();
+            inputs.Items.AddRange(Dictation.Inputs().ToArray());
+            inputs.SelectedIndex = Math.Max(0, inputs.Items.IndexOf(previous ?? new(-1, "")));
+        }
+        catch (Exception ex) { status.Text = "Mikrofonlar listelenemedi  ·  " + ex.Message; }
+        finally { inputs.EndUpdate(); }
     }
     void LoadVoices()
     {
@@ -43,13 +61,13 @@ public sealed class MainForm : Form
         if(active!=null)return;
         using var operation=active=new CancellationTokenSource();
         languages.Enabled=voices.Enabled=read.Enabled=clear.Enabled=mic.Enabled=wav.Enabled=false;
-        stop.Enabled=true;status.Text=label;
+        inputs.Enabled=false; stop.Enabled=true;status.Text=label;
         try {var result=await work(operation.Token);status.Text=operation.IsCancellationRequested?"Durduruldu.":result;}
         catch(OperationCanceledException){status.Text="Durduruldu.";}
         catch(Exception ex){status.Text="İşlem tamamlanamadı  ·  "+ex.Message;}
         finally
         {
-            active=null;stop.Enabled=false;read.Enabled=voices.Items.Count>0;
+            inputs.Enabled=true; active=null;stop.Enabled=false;read.Enabled=voices.Items.Count>0;
             languages.Enabled=voices.Enabled=clear.Enabled=mic.Enabled=wav.Enabled=true;
             if(closing)BeginInvoke(Close);
         }
@@ -63,9 +81,14 @@ public sealed class MainForm : Form
     void AddWords(string words){if(words.Length>0)editor.AppendText((editor.TextLength>0?" ":"")+words);}
     async Task Listen()
     {
+        if (inputs.SelectedItem is not MicrophoneChoice selected)
+        {
+            status.Text = "Bir mikrofon bağlayıp giriş listesini açın.";
+            return;
+        }
         var lang=Lang;var progress=new Progress<string>(AddWords);
         await Run("Mikrofon ve dil modeli hazırlanıyor…",async ct=>{
-            await Task.Run(()=>Dictation.FromMicrophone(lang,progress,()=>BeginInvoke(()=>status.Text="●  Mikrofon dinleniyor"),ct));
+            await Task.Run(()=>Dictation.FromMicrophone(lang,progress,()=>BeginInvoke(()=>status.Text="●  Mikrofon dinleniyor"),ct,selected.Number));
             return "Mikrofon kapatıldı.";
         });
     }

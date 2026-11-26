@@ -71,8 +71,21 @@ public static class VoiceStudio
     }
 }
 
+public sealed record MicrophoneChoice(int Number, string Name)
+{
+    public override string ToString() => Name;
+}
+
 public static class Dictation
 {
+    public static List<MicrophoneChoice> Inputs()
+    {
+        var devices = new List<MicrophoneChoice> { new(-1, "Windows varsayılan girişi") };
+        for (int i = 0; i < WaveInEvent.DeviceCount; i++)
+            devices.Add(new(i, WaveInEvent.GetCapabilities(i).ProductName));
+        return devices;
+    }
+
     public static string ModelFolder(string language)=>Path.Combine(VoiceStudio.Data,"models",
         language=="tr"?"vosk-model-small-tr-0.3":"vosk-model-small-en-us-0.15");
     static Model OpenModel(string language)
@@ -102,12 +115,12 @@ public static class Dictation
         parts.Add(Result(recognizer.FinalResult()));
         return string.Join(" ",parts.Where(s=>s.Length>0));
     }
-    public static async Task FromMicrophone(string language,IProgress<string> words,Action ready,CancellationToken ct)
+    public static async Task FromMicrophone(string language,IProgress<string> words,Action ready,CancellationToken ct, int deviceNumber = -1)
     {
         if(WaveInEvent.DeviceCount==0)throw new InvalidOperationException("Mikrofon bulunamadı. Windows ses girişini ve mikrofon iznini kontrol edin.");
         using var model=OpenModel(language);
         using var recognizer=new VoskRecognizer(model,16000);
-        using var mic=new WaveInEvent{WaveFormat=new WaveFormat(16000,16,1),BufferMilliseconds=100};
+        using var mic=new WaveInEvent{DeviceNumber=deviceNumber,WaveFormat=new WaveFormat(16000,16,1),BufferMilliseconds=100};
         var queue=Channel.CreateBounded<byte[]>(60);
         mic.DataAvailable+=(_,e)=>{if(!queue.Writer.TryWrite(e.Buffer[..e.BytesRecorded]))queue.Writer.TryComplete(new IOException("Mikrofon verisi zamanında işlenemedi."));};
         mic.RecordingStopped+=(_,e)=>queue.Writer.TryComplete(e.Exception);
