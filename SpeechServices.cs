@@ -78,6 +78,25 @@ public sealed record MicrophoneChoice(int Number, string Name)
 
 public static class Dictation
 {
+    public static (bool Muted, int Gain)? DefaultInputState()
+    {
+        try
+        {
+            using var devices = new NAudio.CoreAudioApi.MMDeviceEnumerator();
+            using var input = devices.GetDefaultAudioEndpoint(NAudio.CoreAudioApi.DataFlow.Capture, NAudio.CoreAudioApi.Role.Multimedia);
+            var volume = input.AudioEndpointVolume;
+            return (volume.Mute, (int)Math.Round(100 * volume.MasterVolumeLevelScalar));
+        }
+        catch (System.Runtime.InteropServices.COMException) { return null; }
+    }
+
+    public static void UnmuteDefaultInput()
+    {
+        using var devices = new NAudio.CoreAudioApi.MMDeviceEnumerator();
+        using var input = devices.GetDefaultAudioEndpoint(NAudio.CoreAudioApi.DataFlow.Capture, NAudio.CoreAudioApi.Role.Multimedia);
+        input.AudioEndpointVolume.Mute = false;
+    }
+
     public static List<MicrophoneChoice> Inputs()
     {
         var devices = new List<MicrophoneChoice> { new(-1, "Windows varsayılan girişi") };

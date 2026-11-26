@@ -5,9 +5,10 @@ public sealed class MainForm : Form
     readonly ComboBox languages=new(){DropDownStyle=ComboBoxStyle.DropDownList,Width=110},
         voices=new(){DropDownStyle=ComboBoxStyle.DropDownList,Width=235};
     readonly RichTextBox editor=new(){Dock=DockStyle.Fill, BorderStyle=BorderStyle.None,Font=new Font("Segoe UI",15)};
-    readonly ComboBox inputs = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 245, AccessibleName = "Mikrofon girişi" };
+    readonly ComboBox inputs = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 194, AccessibleName = "Mikrofon girişi" };
     readonly ProgressBar level = new() { Width = 100, Height = 20, Margin = new Padding(5,7,4,0), AccessibleName = "Giriş seviyesi" };
     readonly Label levelText = StudioUi.Tag("Beklemede");
+    readonly Button unmute;
     readonly Label status=StudioUi.Status();
     readonly Button read,mic,wav,stop,clear;
     CancellationTokenSource? active;
@@ -25,7 +26,14 @@ public sealed class MainForm : Form
         stop=StudioUi.Button("Durdur",(_,_)=>active?.Cancel());stop.Enabled=false;
         clear=StudioUi.Button("Temizle",(_,_)=>editor.Clear());
         var capture = StudioUi.Bar();
-        capture.Controls.AddRange([StudioUi.Tag("Mikrofon"), inputs, StudioUi.Tag("Giriş seviyesi"), level, levelText]);
+        unmute = StudioUi.Button("Windows mikrofon sessizini aç", (_, _) =>
+        {
+            try { Dictation.UnmuteDefaultInput(); ShowInputState(); }
+            catch (Exception ex) { status.Text = "Sessiz durumu değiştirilemedi  ·  " + ex.Message; }
+        });
+        inputs.SelectedIndexChanged += (_, _) => ShowInputState();
+        Activated += (_, _) => { if (active == null) ShowInputState(); };
+        capture.Controls.AddRange([StudioUi.Tag("Mikrofon"), inputs, StudioUi.Tag("Giriş seviyesi"), level, levelText, unmute]);
         inputs.DropDown += (_, _) => RefreshInputs();
         RefreshInputs();
         var actions=StudioUi.Bar();actions.Controls.AddRange([read,mic,wav,stop,clear]);
@@ -36,6 +44,14 @@ public sealed class MainForm : Form
         languages.SelectedIndexChanged+=(_,_)=>LoadVoices();languages.SelectedIndex=0;
         FormClosing+=(_,e)=>{if(active!=null){e.Cancel=true;closing=true;active.Cancel();}};
     }
+    void ShowInputState()
+    {
+        var state = inputs.SelectedItem is MicrophoneChoice { Number: -1 }
+            ? Dictation.DefaultInputState() : null;
+        unmute.Visible = state?.Muted == true;
+        levelText.Text = state?.Muted == true ? "Windows’ta sessiz" : "Beklemede";
+    }
+
     void RefreshInputs()
     {
         var previous = inputs.SelectedItem as MicrophoneChoice;
@@ -86,6 +102,12 @@ public sealed class MainForm : Form
         if (inputs.SelectedItem is not MicrophoneChoice selected)
         {
             status.Text = "Bir mikrofon bağlayıp giriş listesini açın.";
+            return;
+        }
+        ShowInputState();
+        if (unmute.Visible)
+        {
+            status.Text = "Windows varsayılan mikrofonu sessizde. Sessizini açın veya başka bir giriş seçin.";
             return;
         }
         int peak = 0;
