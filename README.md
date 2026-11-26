@@ -47,6 +47,8 @@ foreach ($name in 'vosk-model-small-tr-0.3', 'vosk-model-small-en-us-0.15') {
 3. **Mikrofonu başlat** ile dinlemeyi açın. Alt çubukta mikrofonun dinlediği görünür. Kısa aralar vererek konuşun. Tamamlanan sözcükler alana eklenir. **Durdur** kalan sonucu işler.
 4. **WAV çözümle** ile bir WAV dosyasını aynı seçili dilde çözümleyebilirsiniz. Yeni sonuç önceki metnin sonuna eklenir.
 
+Mikrofon menüsünden Windows varsayılan girişini veya listelenen bir aygıtı seçin. Giriş seviyesi dinleme sırasında sinyali gösterir. Varsayılan mikrofon Windows’ta sessizdeyse uygulama bunu bildirir. **Windows mikrofon sessizini aç** düğmesi varsayılan girişin sistem genelindeki sessiz durumunu değiştirir. Düşük girişte seçili aygıtı, donanım sessiz düğmesini ve Windows giriş düzeyini kontrol edin.
+
 ## Sınıflar ve sorumluluklar
 
 `VoiceStudio` seçili dilin seslerini bulur, metni yerel olarak geçici WAV'a dönüştürür, oynatır ve geçici dosyayı siler. `Dictation` mikrofonu ya da dosyayı 16 kHz tek kanallı PCM olarak Vosk'a verir. `MainForm` aynı anda tek işlem yürütür, durumu gösterir ve iptali yönetir.
@@ -63,6 +65,6 @@ foreach ($name in 'vosk-model-small-tr-0.3', 'vosk-model-small-en-us-0.15') {
 
 **WAV dosyasıyla tanıma.** “one two three four five” İngilizce modelde doğru çözüldü. Türkçe insan sesiyle kaydedilmiş “merhaba” doğru çözüldü. eSpeak NG ile üretilen “bir iki üç dört beş” için model “belki de” döndürdü. Türkçe sentetik sayı dizisi hatalı tanındı. Kullanılan insan sesi yalnız geçici test klasöründe işlendi. [ToprakM, Lingua Libre ses örneği](https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-merhaba.wav)
 
-**Gerçek mikrofon.** Cihazın giriş aygıtı açılıp dinleme ve durdurma döngüsü tamamlandı. Hoparlörden çalınan “merhaba” mikrofon üzerinden doğrulanamadı. Canlı insan konuşmasıyla doğruluk ölçümü yapılmadı. Mikrofon akışı bellekte işlenir.
+**Gerçek mikrofon.** Cihazın giriş aygıtı açılıp dinleme ve durdurma döngüsü tamamlandı. Hoparlörden çalınan “merhaba” mikrofon üzerinden doğrulanamadı. Varsayılan mikrofonun Windows’ta sessiz olduğu durumda uyarının dinlemeden önce göründüğü doğrulandı. Sessizlik ve tam ölçekli PCM örnekleriyle seviye göstergesinin uç değerleri sınandı. Canlı insan konuşmasıyla doğruluk ölçümü yapılmadı. Mikrofon akışı bellekte işlenir.
 
 Eksik mikrofon, okunamayan ses dosyası veya kurulu olmayan dil modeli durum çubuğunda bildirilir. Yaygın PCM WAV dosyalarıyla deneyin. Windows’un kod çözücü desteği diğer biçimleri sınırlayabilir.
